@@ -1,0 +1,73 @@
+version: '3.9'
+ 
+services:
+ 
+  db:
+    image: mysql:8.0
+    container_name: scrum-db
+    restart: unless-stopped
+    command: >
+      --innodb-use-native-aio=0
+      --innodb-flush-method=fsync
+      --lower-case-table-names=1
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: scrum_tracker_v2
+    ports:
+      - "3307:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - scrum-net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+ 
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: scrum-backend
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/scrum_tracker_v2?createDatabaseIfNotExist=True&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+      MAIL_USERNAME: ramesofficial2004@gmail.com
+      MAIL_PASSWORD: xdubkbhraelihmt
+      JWT_SECRET: Z9fM0J9pP+9VScK7WkYF0A5Ql4nX8O5p9Wc6S2eG8zM=
+      JWT_EXPIRATION: 86400000
+      FRONTEND_URL: http://localhost:3000
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - scrum-net
+ 
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: http://localhost:8080
+    container_name: scrum-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - scrum-net
+ 
+volumes:
+  db_data:
+    driver: local
+ 
+networks:
+  scrum-net:
+    driver: bridge

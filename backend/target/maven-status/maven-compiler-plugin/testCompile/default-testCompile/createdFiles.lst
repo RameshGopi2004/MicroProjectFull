@@ -1,0 +1,3 @@
+com\scrumtracker\controller\DeveloperControllerTest.class
+com\scrumtracker\controller\AdminControllerTest.class
+com\scrumtracker\controller\ScrumMasterControllerTest.class
